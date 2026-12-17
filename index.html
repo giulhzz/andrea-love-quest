@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ANDREA.exe — THE LOVE QUEST</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080608;color:#fff;font-family:monospace;text-align:center}
+main{max-width:480px;margin:auto;padding:16px}
+h1{color:#ff3155;font-size:25px;text-shadow:3px 3px #69001b}
+p{line-height:1.6}
+.panel{border:2px solid #a91637;background:#160b12;padding:18px;margin:12px 0;box-shadow:0 0 18px #600d2c}
+button{font-family:monospace;font-weight:bold;background:#a91637;color:white;border:2px solid #ff6682;padding:13px 18px;margin:6px;cursor:pointer;font-size:15px}
+button:active{transform:scale(.95)}
+#game{display:none}
+canvas{width:100%;height:auto;border:3px solid #a91637;background:#100b18;image-rendering:pixelated;touch-action:none}
+#controls{display:flex;justify-content:center;align-items:center;gap:12px;margin:12px}
+#controls button{font-size:23px;min-width:65px;min-height:55px}
+#dialog{min-height:65px;color:#ffb6c6}
+.small{font-size:12px;color:#c9aeb8}
+#quiz button{display:block;width:100%;margin:8px 0}
+#ending{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>ANDREA.exe</h1>
+<p class="small">♡ THE LOVE QUEST ♡</p>
+
+<section id="start" class="panel">
+<p>UN NUOVO GIOCO È INIZIATO...</p>
+<p>Una missione speciale ti aspetta, Andrea.</p>
+<p>Il tuo obiettivo: trovare tutti i cuori e raggiungere la fine dell'avventura.</p>
+<p class="small">PLAYER 1: ANDREA<br>PLAYER 2: GIULIA</p>
+<button onclick="startGame()">START GAME</button>
+</section>
+
+<section id="game">
+<div class="panel">
+<span id="level">LIVELLO 1</span> |
+<span id="score">♡ 0 / 3</span>
+</div>
+<canvas id="screen" width="360" height="480"></canvas>
+<div id="controls">
+<button id="left">◀</button>
+<button id="right">▶</button>
+<button id="jump">↑</button>
+</div>
+<div class="panel" id="dialog">Andrea, raccogli i tre cuori! Giulia ti segue.</div>
+<p class="small">Usa le frecce per muoverti e ↑ per saltare.</p>
+</section>
+
+<section id="quiz" class="panel" style="display:none">
+<h2>♡ MISSIONE SPECIALE ♡</h2>
+<p id="question"></p>
+<div id="answers"></div>
+<p id="feedback"></p>
+</section>
+
+<section id="ending" class="panel">
+<h2 style="color:#ff3155">MISSION COMPLETE!</h2>
+<p>Andrea, se sei arrivato fin qui, hai completato tutte le missioni, ma il premio più bello per me è averti al mio fianco. Grazie per ogni risata, ogni abbraccio e anche per tutte quelle piccole cose che forse sembrano insignificanti, ma che con te diventano speciali. Non so cosa ci aspetta nei prossimi livelli, ma so con chi voglio affrontarli. Sei il mio Player 2 preferito. Ti amo. ❤️</p>
+<h2>Mi scegli ancora?</h2>
+<button onclick="yes()">SÌ ❤️</button>
+<button id="no">NO</button>
+<p id="answer"></p>
+</section>
+</main>
+
+<script>
+const canvas=document.getElementById("screen");
+const ctx=canvas.getContext("2d");
+let running=false, x=65, y=365, hearts=[], collected=0, keys={}, jumping=false, jumpY=0;
+let girlX=25, girlY=365;
+
+function startGame(){
+ document.getElementById("start").style.display="none";
+ document.getElementById("game").style.display="block";
+ hearts=[{x:145,y:330},{x:250,y:240},{x:310,y:360}];
+ collected=0; x=65; y=365; girlX=25;
+ running=true;
+ document.getElementById("dialog").textContent="Giulia: Dai, andiamo! Dobbiamo trovare tutti i cuori. ♡";
+ draw();
+}
+
+function pixelPerson(px,py,shirt,hair,skirt){
+ ctx.fillStyle=hair;ctx.fillRect(px+5,py,15,12);
+ ctx.fillRect(px+2,py+5,20,5);
+ ctx.fillStyle="#f1c5ae";ctx.fillRect(px+6,py+9,13,12);
+ ctx.fillStyle=shirt;ctx.fillRect(px+3,py+21,20,17);
+ ctx.fillStyle=skirt;ctx.fillRect(px+3,py+36,20,8);
+ ctx.fillStyle="#171017";ctx.fillRect(px+5,py+44,6,9);
+ ctx.fillRect(px+16,py+44,6,9);
+}
+function heart(px,py){
+ ctx.fillStyle="#ff3155";
+ ctx.fillRect(px+4,py,8,6);ctx.fillRect(px+16,py,8,6);
+ ctx.fillRect(px,py+6,28,8);ctx.fillRect(px+4,py+14,20,6);ctx.fillRect(px+9,py+20,10,5);
+}
+function draw(){
+ if(!running)return;
+ ctx.fillStyle="#100b18";ctx.fillRect(0,0,360,480);
+ ctx.fillStyle="#251326";
+ for(let i=0;i<360;i+=40){ctx.fillRect(i,80+(i%3)*15,18,18);}
+ ctx.fillStyle="#481329";ctx.fillRect(0,420,360,60);
+ ctx.fillStyle="#a91637";ctx.fillRect(0,418,360,3);
+ for(let i=0;i<360;i+=30){ctx.fillStyle="#3c203b";ctx.fillRect(i,450,15,3);}
+ hearts.forEach(h=>{if(!h.got)heart(h.x,h.y);});
+ // Giulia segue Andrea
+ girlX+=(x-28-girlX)*0.08;
+ girlY+=(y-girlY)*0.08;
+ pixelPerson(girlX,girlY,"#111111","#31101e","#080808");
+ pixelPerson(x,y,"#c7b49c","#563a2d","#34313a");
+ ctx.fillStyle="#fff";ctx.font="12px monospace";
+ ctx.fillText("GIULIA",girlX-3,girlY-8);
+ ctx.fillText("ANDREA",x-5,y-8);
+ document.getElementById("score").textContent="♡ "+collected+" / 3";
+ requestAnimationFrame(draw);
+}
+function move(){
+ if(!running)return;
+ if(keys.left)x-=3;
+ if(keys.right)x+=3;
+ x=Math.max(0,Math.min(335,x));
+ if(jumping){jumpY+=1.2;if(jumpY>18){jumpY=0;jumping=false;}}
+ y=365-jumpY;
+ hearts.forEach(h=>{
+  if(!h.got&&Math.abs(x-h.x)<27&&Math.abs(y-h.y)<30){
+   h.got=true;collected++;
+   document.getElementById("dialog").textContent="Hai trovato un cuore! Giulia: Te ne restano "+(3-collected)+" da trovare. ❤️";
+   if(collected===3)setTimeout(showQuiz,700);
+  }
+ });
+}
+function bind(id,key){
+ const b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true;});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false));
+}
+bind("left","left");bind("right","right");
+document.getElementById("jump").addEventListener("pointerdown",e=>{
+ e.preventDefault();if(!jumping){jumping=true;jumpY=1;}
+});
+setInterval(move,16);
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")keys.left=true;
+ if(e.key==="ArrowRight")keys.right=true;
+ if(e.key==="ArrowUp"&&!jumping){jumping=true;jumpY=1;}
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft")keys.left=false;
+ if(e.key==="ArrowRight")keys.right=false;
+});
+
+const questions=[
+ {q:"Qual è il nostro posto preferito per stare insieme?",a:["A casa, abbracciati","Sulla Luna","In ufficio"],correct:0},
+ {q:"Qual è la cosa più bella di questa avventura?",a:["I cuori","Avere Giulia al mio fianco","Vincere sempre"],correct:1},
+ {q:"Chi è il mio Player 2 preferito?",a:["Un NPC","Un gatto","Andrea"],correct:2}
+];
+let qi=0;
+function showQuiz(){
+ running=false;
+ document.getElementById("game").style.display="none";
+ document.getElementById("quiz").style.display="block";
+ qi=0;ask();
+}
+function ask(){
+ const q=questions[qi];
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("feedback").textContent="";
+ const a=document.getElementById("answers");a.innerHTML="";
+ q.a.forEach((v,i)=>{
+  const b=document.createElement("button");b.textContent=v;
+  b.onclick=()=>{
+   if(i===q.correct){
+    qi++;
+    if(qi===questions.length){
+     document.getElementById("quiz").style.display="none";
+     document.getElementById("ending").style.display="block";
+    }else{
+     document.getElementById("feedback").textContent="Risposta corretta! ❤️";
+     setTimeout(ask,700);
+    }
+   }else document.getElementById("feedback").textContent="Mmm... riprova, amore! ❤️";
+  };
+  a.appendChild(b);
+ });
+}
+function yes(){
+ document.getElementById("answer").textContent="LO SAPEVO! ❤️ TI AMO!";
+ document.getElementById("no").style.display="none";
+}
+const no=document.getElementById("no");
+no.addEventListener("pointerenter",runAway);
+no.addEventListener("click",runAway);
+function runAway(){
+ no.style.position="relative";
+ no.style.left=(Math.random()*180-90)+"px";
+ no.style.top=(Math.random()*80-40)+"px";
+}
+</script>
+</body>
+</html>
