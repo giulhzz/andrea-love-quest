@@ -1,26 +1,41 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="it">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#09060d">
 <title>ANDREA.exe — THE LOVE QUEST</title>
 <style>
+:root{--bg:#09060d;--panel:#1a101d;--red:#ed3158;--pink:#ff9eb4;--muted:#d6b7c3;--line:#8f1b3c}
 *{box-sizing:border-box}
-body{margin:0;background:#080609;color:white;font-family:monospace;text-align:center}
-main{max-width:480px;margin:auto;padding:14px}
-h1{color:#ff3155;font-size:27px;text-shadow:3px 3px #69001b}
-.panel{background:#180d17;border:2px solid #a91637;padding:16px;margin:12px 0;box-shadow:0 0 15px #5b102b}
-button{background:#a91637;color:white;border:2px solid #ff6682;padding:13px 17px;font-family:monospace;font-weight:bold;font-size:16px;margin:5px;cursor:pointer;touch-action:none}
-button:active{transform:scale(.94)}
-.small{font-size:12px;color:#d4aeba;line-height:1.6}
-#game{display:none}
-canvas{display:block;width:100%;height:auto;border:3px solid #a91637;image-rendering:pixelated;touch-action:none;background:#100b18}
-#controls{display:flex;justify-content:center;gap:12px;margin:12px}
-#controls button{font-size:24px;width:75px;height:58px}
-#dialog{min-height:55px;color:#ffb6c6;line-height:1.5}
-#quiz,#ending{display:none}
-#answers button{display:block;width:100%;margin:8px 0}
+body{margin:0;background:radial-gradient(ellipse at top,#211020 0%,var(--bg) 62%);color:#fff;font-family:monospace;text-align:center;min-height:100vh}
+main{width:min(100%,520px);margin:auto;padding:14px 12px 28px}
+h1{color:var(--red);font-size:clamp(25px,7vw,34px);letter-spacing:1px;text-shadow:3px 3px #560d27;margin:8px 0 0}
+h2{color:#ff7897}
+p{line-height:1.55}
+.small{font-size:12px;color:var(--muted);line-height:1.65}
+.panel{background:linear-gradient(145deg,#211321,#130c17);border:2px solid var(--line);padding:15px;margin:12px 0;box-shadow:0 0 18px #5b102b66}
+button{background:#9e173b;color:white;border:2px solid #ff7897;padding:12px 15px;font-family:monospace;font-weight:bold;font-size:15px;margin:5px;cursor:pointer;touch-action:manipulation;box-shadow:3px 3px #4d0b22}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px #4d0b22}
+button.secondary{background:#302034;border-color:#95627b}
+button:disabled{opacity:.5;cursor:default}
+#game,#quiz,#ending,#dialogue,#letter,#victory,#transition{display:none}
+#screen{display:block;width:100%;height:auto;border:3px solid #a91637;image-rendering:pixelated;touch-action:none;background:#100b18}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#ffd2dc}
+#controls{display:flex;justify-content:center;align-items:center;gap:9px;margin:10px auto 4px;flex-wrap:wrap}
+#controls button{font-size:22px;width:62px;height:54px;padding:4px;margin:2px}
+#controls .wide{width:78px;font-size:15px}
+#dialog{min-height:44px;color:#ffb6c6;line-height:1.5}
+#answers button{display:block;width:100%;margin:8px 0;text-align:left}
+#feedback{min-height:24px;color:#ffb6c6}
+.overlay{display:none;background:#100914ed;border:2px solid #ff7897;padding:18px;margin:12px 0}
+#letterText{white-space:pre-line;text-align:left;line-height:1.85;color:#f9e8ed;background:#211421;border:1px solid #9d526a;padding:18px;margin:14px 0}
+.pixel-title{letter-spacing:2px;color:#ff7897}
+#no{transition:left .08s,top .08s}
+#ending .choice-row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+#ending{position:relative;min-height:220px;overflow:hidden}
+#ending .choice-row button{min-width:112px}
+@media(max-width:390px){main{padding:10px 8px}#controls button{width:56px}}
 </style>
 </head>
 <body>
@@ -29,332 +44,440 @@ canvas{display:block;width:100%;height:auto;border:3px solid #a91637;image-rende
 <p class="small">♡ THE LOVE QUEST ♡</p>
 
 <section id="start" class="panel">
-<p style="color:#ff6682">A SPECIAL ADVENTURE BEGINS...</p>
-<p>Una missione speciale ti aspetta, Andrea.</p>
-<p>Raccogli i cuori, supera le prove e scopri il tuo premio.</p>
-<p class="small">PLAYER 1: ANDREA<br>PLAYER 2: GIULIA</p>
-<button onclick="startGame()">START GAME</button>
+  <p class="pixel-title">A SPECIAL ADVENTURE BEGINS...</p>
+  <p>Una missione speciale ti aspetta, Andrea.</p>
+  <p>Tre livelli, ricordi da ritrovare e una persona da salvare.</p>
+  <p class="small">PLAYER: ANDREA<br>COMPANION: GIULIA</p>
+  <button id="startButton">START GAME</button>
 </section>
 
 <section id="game">
-<div class="panel">
-<span id="level">LIVELLO 1</span> |
-<span id="score">♡ 0 / 3</span>
-</div>
-<canvas id="screen" width="360" height="480"></canvas>
-<div id="controls">
-<button id="left">◀</button>
-<button id="jump">↑</button>
-<button id="right">▶</button>
-</div>
-<div class="panel" id="dialog">Raccogli i tre cuori! Giulia ti segue. ❤️</div>
-<p class="small">◀ ▶ per camminare · ↑ per saltare</p>
+  <div class="panel hud">
+    <strong id="levelName">LEVEL 1 — HEART RAIN</strong>
+    <span id="score">❤️ 0 / 10</span>
+  </div>
+  <canvas id="screen" width="360" height="480" aria-label="Area di gioco"></canvas>
+  <div id="controls">
+    <button id="left" aria-label="Sinistra">◀</button>
+    <button id="up" aria-label="Su" style="display:none">▲</button>
+    <button id="jump" class="wide">SALTA</button>
+    <button id="down" aria-label="Giù" style="display:none">▼</button>
+    <button id="right" aria-label="Destra">▶</button>
+  </div>
+  <div class="panel" id="dialog">Pronto per iniziare? ❤️</div>
+  <p class="small" id="instructions">Muoviti a destra e sinistra per prendere i cuori rossi. Evita quelli neri!</p>
+  <div id="gameOverlay" class="overlay">
+    <h2 id="overlayTitle">LEVEL RESET</h2>
+    <p id="overlayText"></p>
+    <button id="overlayButton">RIPROVA</button>
+  </div>
 </section>
 
 <section id="quiz" class="panel">
-<h2 style="color:#ff6682">♡ MISSIONE SPECIALE ♡</h2>
-<p id="question"></p>
-<div id="answers"></div>
-<p id="feedback"></p>
+  <p class="pixel-title">♡ THE MEMORY MAZE ♡</p>
+  <p class="small" id="questionCount"></p>
+  <h2 id="question"></h2>
+  <div id="answers"></div>
+  <p id="feedback"></p>
+</section>
+
+<section id="transition" class="panel">
+  <p class="pixel-title">A NEW DANGER...</p>
+  <h2>Il portale si apre!</h2>
+  <p>Andrea e Giulia si sono finalmente ritrovati. Ma all'improvviso un portale oscuro si apre sotto i piedi di Giulia...</p>
+  <p style="font-size:32px">🌀 🖤 🌀</p>
+  <p><strong>GIULIA È STATA RISUCCHIATA NEL PORTALE.</strong></p>
+  <button id="beginRescue">ENTER LEVEL 3</button>
+</section>
+
+<section id="dialogue" class="panel">
+  <p class="pixel-title">YOU FOUND HER</p>
+  <h2>Giulia è libera! ❤️</h2>
+  <p>Giulia: «Sai qual è la cosa buffa? Non avevo bisogno di un eroe. Volevo solo che fossi tu a venire a cercarmi.»</p>
+  <p>Andrea cosa risponde?</p>
+  <div id="dialogueAnswers">
+    <button data-line="Sono venuto appena ho capito dove ti avevano portata.">«Sono venuto appena ho capito dove ti avevano portata.»</button>
+    <button data-line="Dovevo pur finire la missione!">«Dovevo pur finire la missione!»</button>
+    <button data-line="La prossima volta scegliamo un portale meno drammatico.">«La prossima volta scegliamo un portale meno drammatico.»</button>
+  </div>
+  <p id="dialogueReply"></p>
+  <button id="openLetter" style="display:none">APRI LA LETTERA 💌</button>
+</section>
+
+<section id="letter" class="panel">
+  <p class="pixel-title">A MESSAGE JUST FOR YOU</p>
+  <div style="font-size:42px">💌</div>
+  <button id="revealLetter">APRI LETTERA</button>
+  <div id="letterText" style="display:none">Amore mio,
+
+se sei arrivato fin qui, significa che hai superato tutte le missioni. Ma se c'è una cosa che spero tu abbia capito durante questo piccolo viaggio, è quanto tu sia importante per me.
+
+Sono felice di averti nella mia vita. Amo le nostre risate, i nostri momenti insieme, le piccole abitudini e anche quelle giornate normalissime che, quando ci sei tu, diventano più belle.
+
+Non siamo perfetti e non lo saremo mai, ma non è questo che voglio. Voglio continuare a condividere con te le cose belle, affrontare quelle difficili, creare nuovi ricordi e scoprire tutto quello che ci aspetta.
+
+Spero che questa avventura sia solo una delle tante che vivremo insieme.
+
+Ti amo.
+
+Sei il mio Player preferito. ❤️</div>
+  <button id="letterContinue" style="display:none">CONTINUA ❤️</button>
 </section>
 
 <section id="ending" class="panel">
-<h2 style="color:#ff3155">MISSION COMPLETE!</h2>
-<p>Andrea, se sei arrivato fin qui, hai completato tutte le missioni, ma il premio più bello per me è averti al mio fianco. Grazie per ogni risata, ogni abbraccio e anche per tutte quelle piccole cose che forse sembrano insignificanti, ma che con te diventano speciali. Non so cosa ci aspetta nei prossimi livelli, ma so con chi voglio affrontarli. Sei il mio Player 2 preferito. Ti amo. ❤️</p>
-<h2>Mi scegli ancora?</h2>
-<button onclick="yes()">SÌ ❤️</button>
-<button id="no">NO</button>
-<p id="answer"></p>
+  <p class="pixel-title">ONE LAST QUESTION...</p>
+  <h2 style="font-size:clamp(25px,7vw,34px)">ANDREA, MI SCEGLI ANCORA?</h2>
+  <div class="choice-row">
+    <button id="yes">SÌ ❤️</button>
+    <button id="no">NO 💔</button>
+  </div>
+  <p class="small" id="answer"></p>
+</section>
+
+<section id="victory" class="panel">
+  <p class="pixel-title">♡ QUEST COMPLETED ♡</p>
+  <canvas id="finalScreen" width="360" height="260" style="display:block;width:100%;height:auto;image-rendering:pixelated;border:2px solid #a91637"></canvas>
+  <h2>LO SAPEVO! ❤️</h2>
+  <p>Un'altra avventura insieme. E questa è solo l'inizio.</p>
+  <p class="small">ANDREA + GIULIA — FOREVER PLAYER ONE & PLAYER TWO</p>
 </section>
 </main>
 
 <script>
-const canvas=document.getElementById("screen");
-const ctx=canvas.getContext("2d");
-const W=360,H=480,GROUND=420,S=2;
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("screen");
+const ctx = canvas.getContext("2d");
+const W = canvas.width, H = canvas.height;
+let mode = "start", raf = 0, frame = 0;
+const keys = {left:false,right:false,up:false,down:false};
+let player = {x:160,y:0,vy:0,onGround:true};
+let companion = {x:110,y:0};
+let score = 0, falling = [], maze = [], mazePlayer = {x:1,y:1}, tokenIndex = 0, collectedTokens = new Set(), pendingToken = -1;
+let platformWorld = 0, checkpoint = 70, rescueEnemies = [];
+let questionIndex = 0, answered = false;
 
-let active=false;
-let x=55, jump=0, vy=0, onGround=true;
-let girlX=12;
-let hearts=[];
-let collected=0;
-let keys={left:false,right:false};
-let frame=0, lastTime=0;
-
+function showOnly(id){
+  ["start","game","quiz","transition","dialogue","letter","ending","victory"].forEach(s=>$(s).style.display=s===id?"block":"none");
+}
+function setControls(kind){
+  $("left").style.display = "inline-block";
+  $("right").style.display = "inline-block";
+  $("up").style.display = kind==="maze"?"inline-block":"none";
+  $("down").style.display = kind==="maze"?"inline-block":"none";
+  $("jump").style.display = kind==="platform"?"inline-block":"none";
+}
 function startGame(){
- document.getElementById("start").style.display="none";
- document.getElementById("game").style.display="block";
- document.getElementById("quiz").style.display="none";
- document.getElementById("ending").style.display="none";
- x=55;jump=0;vy=0;girlX=12;collected=0;
- hearts=[
-  {x:125,y:378,got:false},
-  {x:225,y:378,got:false},
-  {x:315,y:378,got:false}
- ];
- active=true;
- document.getElementById("dialog").textContent="Giulia: Dai, andiamo! Troviamo quei cuori insieme. ❤️";
- document.getElementById("score").textContent="♡ 0 / 3";
- requestAnimationFrame(loop);
+  cancelAnimationFrame(raf);
+  showOnly("game"); mode="rain"; frame=0; score=0;
+  player={x:160,y:0,vy:0,onGround:true}; companion={x:112,y:0};
+  falling=[]; keys.left=keys.right=keys.up=keys.down=false;
+  $("gameOverlay").style.display="none";
+  $("levelName").textContent="LEVEL 1 — HEART RAIN";
+  $("score").textContent="❤️ 0 / 10";
+  $("dialog").textContent="Raccogli 10 cuori rossi. Un solo cuore nero e il livello ricomincia!";
+  $("instructions").textContent="◀ ▶ per muoverti. Prendi i cuori rossi ed evita quelli neri.";
+  setControls("rain"); spawnRain(); loop();
 }
-
-function pixel(x,y,w,h,color){
- ctx.fillStyle=color;
- ctx.fillRect(Math.round(x),Math.round(y),w,h);
+function spawnRain(){
+  falling=[];
+  for(let i=0;i<5;i++)falling.push({x:25+Math.random()*310,y:-Math.random()*500,black:Math.random()<.28,speed:1.7+Math.random()*1.1,size:1});
 }
-
-// ANDREA: capelli corti, pizzetto, felpa beige e jeans
-function drawAndrea(px,py,walking){
- const ox=px, oy=py, f=walking?Math.sin(frame/5)*2:0;
- // capelli corti
- pixel(ox+8,oy,18,6,"#382319");
- pixel(ox+6,oy+4,22,6,"#4c3021");
- pixel(ox+6,oy+8,4,5,"#382319");
- // orecchie e viso
- pixel(ox+5,oy+9,4,7,"#e8b99c");
- pixel(ox+27,oy+9,4,7,"#e8b99c");
- pixel(ox+9,oy+7,18,17,"#f1c6a9");
- // occhi e sopracciglia
- pixel(ox+12,oy+12,4,2,"#34201c");
- pixel(ox+22,oy+12,4,2,"#34201c");
- pixel(ox+13,oy+14,2,3,"#171016");
- pixel(ox+23,oy+14,2,3,"#171016");
- // naso
- pixel(ox+18,oy+17,3,2,"#d99e83");
- // pizzetto
- pixel(ox+15,oy+21,10,3,"#39231e");
- pixel(ox+18,oy+23,5,2,"#39231e");
- // collo
- pixel(ox+15,oy+24,10,4,"#e8b99c");
- // felpa beige
- pixel(ox+7,oy+27,26,17,"#c9b69b");
- pixel(ox+3,oy+29,6,13,"#b6a287");
- pixel(ox+31,oy+29,6,13,"#b6a287");
- pixel(ox+17,oy+29,7,3,"#a18d76");
- pixel(ox+19,oy+34,2,7,"#a18d76");
- // mani
- pixel(ox+3,oy+41,6,5,"#e8b99c");
- pixel(ox+31,oy+41,6,5,"#e8b99c");
- // jeans
- pixel(ox+9,oy+44,10,15,"#34445c");
- pixel(ox+21,oy+44,10,15,"#34445c");
- pixel(ox+9,oy+54,10,3,"#253247");
- pixel(ox+21,oy+54,10,3,"#253247");
- // scarpe
- pixel(ox+7,oy+58+f,13,5,"#17131b");
- pixel(ox+21,oy+58-f,13,5,"#17131b");
- pixel(ox+7,oy+62+f,13,2,"#a91637");
- pixel(ox+21,oy+62-f,13,2,"#a91637");
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawHeart(x,y,color){
+  rect(x-8,y-5,6,6,color);rect(x+2,y-5,6,6,color);rect(x-11,y+1,22,7,color);
+  rect(x-7,y+8,14,6,color);rect(x-3,y+14,6,5,color);rect(x-6,y-3,3,3,"#ffd7e0");
 }
-
-// GIULIA: capelli lunghi, frangia e ciocche rosse
-function drawGiulia(px,py,walking){
- const ox=px,oy=py,f=walking?Math.sin(frame/5)*2:0;
- // capelli lunghi dietro il corpo
- pixel(ox+5,oy+5,27,19,"#321522");
- pixel(ox+3,oy+15,7,30,"#3d1727");
- pixel(ox+28,oy+15,7,30,"#3d1727");
- pixel(ox+4,oy+30,5,14,"#a52343");
- pixel(ox+29,oy+29,5,15,"#a52343");
- pixel(ox+4,oy+42,5,5,"#321522");
- pixel(ox+29,oy+42,5,5,"#321522");
- // viso
- pixel(ox+9,oy+8,19,18,"#f5d2bd");
- pixel(ox+6,oy+10,4,7,"#f5d2bd");
- pixel(ox+27,oy+10,4,7,"#f5d2bd");
- // frangia piena
- pixel(ox+7,oy+4,23,8,"#321522");
- pixel(ox+9,oy+9,5,4,"#321522");
- pixel(ox+16,oy+9,5,4,"#321522");
- pixel(ox+23,oy+9,5,4,"#321522");
- // ciocca rossa evidente
- pixel(ox+27,oy+8,4,13,"#bd294c");
- // occhi
- pixel(ox+12,oy+15,3,2,"#38202a");
- pixel(ox+23,oy+15,3,2,"#38202a");
- pixel(ox+18,oy+19,4,2,"#d98d8d");
- // collo
- pixel(ox+16,oy+25,9,4,"#f5d2bd");
- // maglia nera
- pixel(ox+7,oy+28,25,15,"#17121b");
- pixel(ox+3,oy+30,6,12,"#17121b");
- pixel(ox+30,oy+30,6,12,"#17121b");
- // collanina
- pixel(ox+18,oy+29,2,7,"#d8b7c0");
- pixel(ox+17,oy+35,4,3,"#c9a0aa");
- // gonna
- pixel(ox+7,oy+42,26,9,"#08070d");
- pixel(ox+5,oy+48,30,4,"#25202b");
- // gambe
- pixel(ox+11,oy+52,7,10,"#f0c4ae");
- pixel(ox+23,oy+52,7,10,"#f0c4ae");
- // stivali
- pixel(ox+9,oy+59+f,10,7,"#111016");
- pixel(ox+22,oy+59-f,10,7,"#111016");
- pixel(ox+9,oy+64+f,10,2,"#a91637");
- pixel(ox+22,oy+64-f,10,2,"#a91637");
+function andrea(px,py,walking=true){
+  const step=walking?Math.sin(frame/3)*2:0;
+  rect(px+8,py,18,6,"#382319");rect(px+6,py+4,22,6,"#4c3021");rect(px+6,py+8,4,5,"#382319");
+  rect(px+5,py+10,4,7,"#e8b99c");rect(px+27,py+10,4,7,"#e8b99c");rect(px+9,py+7,18,18,"#f1c6a9");
+  rect(px+12,py+13,4,2,"#34201c");rect(px+22,py+13,4,2,"#34201c");rect(px+13,py+15,2,3,"#171016");rect(px+23,py+15,2,3,"#171016");
+  rect(px+18,py+18,3,2,"#d99e83");rect(px+15,py+21,10,3,"#39231e");rect(px+18,py+23,5,2,"#39231e");
+  rect(px+15,py+25,10,4,"#e8b99c");
+  rect(px+7,py+28,26,17,"#c9b69b");rect(px+3,py+30,6,12,"#b6a287");rect(px+31,py+30,6,12,"#b6a287");
+  rect(px+17,py+30,7,3,"#a18d76");rect(px+19,py+35,2,6,"#a18d76");rect(px+3,py+41,6,5,"#e8b99c");rect(px+31,py+41,6,5,"#e8b99c");
+  rect(px+9,py+45,10,14,"#34445c");rect(px+21,py+45,10,14,"#34445c");
+  rect(px+7,py+58+step,13,5,"#17131b");rect(px+21,py+58-step,13,5,"#17131b");rect(px+7,py+62+step,13,2,"#a91637");rect(px+21,py+62-step,13,2,"#a91637");
 }
-
-function drawHeart(px,py){
- ctx.fillStyle="#ff3155";
- ctx.fillRect(px-10,py-6,8,8);
- ctx.fillRect(px+2,py-6,8,8);
- ctx.fillRect(px-14,py+2,28,8);
- ctx.fillRect(px-10,py+10,20,7);
- ctx.fillRect(px-5,py+17,10,6);
- ctx.fillStyle="#ff9bad";
- ctx.fillRect(px-7,py-3,4,4);
+function giulia(px,py,walking=true){
+  const step=walking?Math.sin(frame/3)*2:0;
+  rect(px+5,py+5,27,22,"#321522");rect(px+3,py+15,7,31,"#3d1727");rect(px+28,py+15,7,31,"#3d1727");
+  rect(px+4,py+29,5,15,"#a52343");rect(px+29,py+28,5,16,"#a52343");
+  rect(px+9,py+8,19,18,"#f5d2bd");rect(px+6,py+11,4,7,"#f5d2bd");rect(px+27,py+11,4,7,"#f5d2bd");
+  rect(px+7,py+4,23,8,"#321522");rect(px+9,py+9,5,4,"#321522");rect(px+16,py+9,5,4,"#321522");rect(px+23,py+9,5,4,"#321522");
+  rect(px+27,py+8,4,14,"#bd294c");rect(px+12,py+15,3,2,"#38202a");rect(px+23,py+15,3,2,"#38202a");rect(px+18,py+20,4,2,"#d98d8d");
+  rect(px+16,py+25,9,4,"#f5d2bd");rect(px+7,py+28,25,15,"#17121b");rect(px+3,py+30,6,12,"#17121b");rect(px+30,py+30,6,12,"#17121b");
+  rect(px+18,py+29,2,7,"#d8b7c0");rect(px+17,py+35,4,3,"#c9a0aa");rect(px+7,py+42,26,9,"#08070d");rect(px+5,py+48,30,4,"#25202b");
+  rect(px+11,py+52,7,9,"#f0c4ae");rect(px+23,py+52,7,9,"#f0c4ae");
+  rect(px+9,py+59+step,10,7,"#111016");rect(px+22,py+59-step,10,7,"#111016");rect(px+9,py+64+step,10,2,"#a91637");rect(px+22,py+64-step,10,2,"#a91637");
 }
-
-function background(){
- ctx.fillStyle="#100b18";ctx.fillRect(0,0,W,H);
- // luna
- ctx.fillStyle="#e9b9c9";ctx.fillRect(270,45,36,36);
- ctx.fillStyle="#100b18";ctx.fillRect(280,37,35,35);
- // stelle
- ctx.fillStyle="#ffb6c6";
- [[30,48],[80,90],[180,48],[225,115],[330,140],[125,145],[45,180]].forEach(p=>ctx.fillRect(p[0],p[1],3,3));
- // skyline
- ctx.fillStyle="#211326";
- for(let i=0;i<360;i+=48){
-  let h=80+(i*7%70);
-  ctx.fillRect(i,310-h,38,h);
-  ctx.fillStyle="#71304d";
-  ctx.fillRect(i+9,310-h+15,5,7);
-  ctx.fillRect(i+23,310-h+15,5,7);
-  ctx.fillStyle="#211326";
- }
- // terreno
- ctx.fillStyle="#351629";ctx.fillRect(0,GROUND,360,60);
- ctx.fillStyle="#a91637";ctx.fillRect(0,GROUND,360,3);
- ctx.fillStyle="#53213a";
- for(let i=0;i<360;i+=32)ctx.fillRect(i,450,17,3);
+function starfield(){
+  rect(0,0,W,H,"#100b18");
+  for(let i=0;i<45;i++){let sx=(i*83+frame*.12)%W,sy=(i*47)%H;rect(sx,sy,2,2,i%3===0?"#ffb6c6":"#72516d")}
+  rect(276,44,37,37,"#e9b9c9");rect(289,35,35,37,"#100b18");
 }
-
-function draw(){
- background();
- hearts.forEach(h=>{if(!h.got)drawHeart(h.x,h.y);});
- // piccolo portale decorativo
- ctx.strokeStyle="#a91637";ctx.lineWidth=4;
- ctx.strokeRect(328,330,25,88);
- ctx.fillStyle="#ff3155";ctx.fillRect(338,365,5,5);
- // personaggi
- drawGiulia(girlX,GROUND-66-jump*.65,keys.left||keys.right);
- drawAndrea(x,GROUND-66-jump,keys.left||keys.right);
- ctx.font="10px monospace";
- ctx.fillStyle="#ffb6c6";ctx.fillText("GIULIA",girlX-1,GROUND-73-jump*.65);
- ctx.fillStyle="#fff";ctx.fillText("ANDREA",x+1,GROUND-73-jump);
+function drawRain(){
+  starfield();
+  for(let i=0;i<6;i++){let bx=i*67;rect(bx,300-(i*29%85),45,120,"#211326");rect(bx+9,320-(i*29%85),5,7,"#71304d");rect(bx+25,320-(i*29%85),5,7,"#71304d")}
+  rect(0,420,360,60,"#351629");rect(0,420,360,3,"#a91637");
+  falling.forEach(h=>drawHeart(h.x,h.y,h.black?"#09070c":"#ff3155"));
+  giulia(companion.x,354,true);andrea(player.x,354,true);
+  ctx.font="10px monospace";ctx.fillStyle="#fff";ctx.fillText("ANDREA",player.x-1,347);ctx.fillStyle="#ffb6c6";ctx.fillText("GIULIA",companion.x-2,347);
 }
-
-function update(){
- if(!active)return;
- if(keys.left)x-=2.7;
- if(keys.right)x+=2.7;
- x=Math.max(0,Math.min(326,x));
- if(!onGround){
-  jump+=vy;
-  vy+=0.65;
-  if(jump<=0){jump=0;vy=0;onGround=true;}
- }
- // Giulia segue Andrea
- girlX+=(x-42-girlX)*0.09;
- // raccolta cuori: sono tutti a portata di camminata
- hearts.forEach(h=>{
-  if(!h.got && Math.abs((x+16)-h.x)<24 && Math.abs((GROUND-34-jump)-h.y)<65){
-   h.got=true;collected++;
-   document.getElementById("score").textContent="♡ "+collected+" / 3";
-   document.getElementById("dialog").textContent="Hai trovato un cuore! ❤️ Te ne restano "+(3-collected)+".";
-   if(collected===3){
-    active=false;
-    setTimeout(showQuiz,900);
-   }
+function updateRain(){
+  if(mode!=="rain")return;
+  if(keys.left)player.x-=3.5;if(keys.right)player.x+=3.5;player.x=Math.max(0,Math.min(324,player.x));
+  companion.x+=(player.x-42-companion.x)*.09;
+  for(let i=0;i<falling.length;i++){
+    if(mode!=="rain")return;
+    const h=falling[i];
+    h.y+=h.speed+Math.min(score*.06,1.3);
+    if(h.y>490){h.y=-20-Math.random()*80;h.x=18+Math.random()*324;h.black=Math.random()<.3;h.speed=1.8+Math.random()*1.5}
+    if(Math.abs((player.x+18)-h.x)<23 && h.y>335 && h.y<427){
+      if(h.black){resetRain();return}
+      score++;$("score").textContent="❤️ "+score+" / 10";
+      $("dialog").textContent="Cuore rosso raccolto! ❤️";
+      h.y=-25;h.x=18+Math.random()*324;h.black=Math.random()<.3;
+    }
   }
- });
- frame++;
+  if(mode==="rain" && score>=10){mode="rainDone";cancelAnimationFrame(raf);$("dialog").textContent="Hai raccolto tutti i cuori! Il labirinto ti aspetta. ❤️";setTimeout(startMaze,900)}
 }
-
-function loop(t){
- if(!active)return;
- update();
- draw();
- requestAnimationFrame(loop);
+function resetRain(){
+  mode="rainOver";
+  cancelAnimationFrame(raf);
+  keys.left=keys.right=keys.up=keys.down=false;
+  score=0;$("score").textContent="❤️ 0 / 10";
+  $("gameOverlay").style.display="block";$("overlayTitle").textContent="CUORE NERO! 🖤";
+  $("overlayText").textContent="Hai toccato un cuore nero. Una sola vita: il livello ricomincia da zero.";
+  $("overlayButton").textContent="RIPROVA HEART RAIN";
+  $("overlayButton").onclick=()=>{$("gameOverlay").style.display="none";startGame()};
 }
-
-function doJump(){
- if(active&&onGround){vy=-11;jump=1;onGround=false;}
+const mazeMap=[
+"###############",
+"#.....#.......#",
+"#.###.#.#####.#",
+"#...#...#.....#",
+"###.#####.###.#",
+"#...#.....#...#",
+"#.###.###.#.###",
+"#.....#...#...#",
+"#.#####.###.#.#",
+"#.......#...#.#",
+"#.#####.#.###.#",
+"#.....#...#...#",
+"###.###.#####.#",
+"#.............#",
+"###############"
+];
+const tokens=[[3,1],[5,3],[9,3],[13,5],[5,7],[7,11],[13,13]];
+const questions=[
+ {q:"Qual è una cosa che Giulia non sopporta?",a:["Essere ignorata","Arrivare in ritardo","Non avere ragione"],correct:[2]},
+ {q:"Se Giulia dice «fai tu», cosa significa?",a:["Puoi scegliere liberamente","Devi capire cosa vuole","Non vuole assolutamente scegliere"],correct:[1]},
+ {q:"Qual è stato uno dei vostri appuntamenti?",a:["Al bowling","Una cena","In centro"],correct:[0]},
+ {q:"Se Giulia sparisse per un'intera giornata, dove la troverebbe Andrea?",a:["A fare shopping","A dormire","A mangiare"],correct:[1]},
+ {q:"Durante una discussione, chi cede per primo?",a:["Andrea","Giulia","Nessuno dei due"],correct:[0]},
+ {q:"Qual è una cosa che Giulia fa spesso quando è nervosa?",a:["Si chiude in silenzio","Inizia a parlare tantissimo","Si innervosisce per qualsiasi cosa"],correct:[0,2]},
+ {q:"Qual è il cibo che Giulia sceglierebbe più facilmente?",a:["Pasta al pesto","Lasagna","Hamburger"],correct:[1]}
+];
+function startMaze(){
+  mode="maze";showOnly("game");$("gameOverlay").style.display="none";$("levelName").textContent="LEVEL 2 — THE MEMORY MAZE";
+  $("score").textContent="RICORDI "+tokenIndex+" / 7";$("dialog").textContent="Esplora il labirinto, raccogli i ricordi e rispondi alle domande.";
+  $("instructions").textContent="Usa ◀ ▲ ▼ ▶ oppure le frecce della tastiera. Trova tutti e 7 i ricordi.";
+  setControls("maze");maze=mazeMap.map(r=>r.split(""));mazePlayer={x:1,y:1};tokenIndex=0;questionIndex=0;collectedTokens=new Set();pendingToken=-1;keys.left=keys.right=keys.up=keys.down=false;
+  drawMaze();loop();
 }
-
-function bindMove(id,key){
- const b=document.getElementById(id);
- b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true;});
- ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
-  b.addEventListener(ev,()=>keys[key]=false);
- });
+function drawMaze(){
+  rect(0,0,W,H,"#100b18");
+  ctx.fillStyle="#ffb6c6";ctx.font="10px monospace";ctx.fillText("TROVA I 7 RICORDI",12,22);
+  for(let y=0;y<15;y++)for(let x=0;x<15;x++){
+    let px=x*24,py=42+y*24;
+    if(maze[y][x]==="#"){rect(px,py,24,24,"#392039");rect(px+3,py+3,18,18,"#241426");rect(px+5,py+5,3,3,"#77405e")}
+    else{rect(px,py,24,24,"#17101d");if((x+y)%2===0)rect(px+2,py+2,20,20,"#1d1422")}
+  }
+  tokens.forEach((t,i)=>{if(!collectedTokens.has(i))drawHeart(t[0]*24+12,42+t[1]*24+11,"#ff3155")});
+  // Personaggi in miniatura: Giulia resta accanto ad Andrea nel labirinto.
+  const gx=Math.max(0,mazePlayer.x-1),gy=mazePlayer.y;
+  ctx.save();ctx.translate(gx*24+4,42+gy*24-1);ctx.scale(.42,.42);giulia(0,0,false);ctx.restore();
+  ctx.save();ctx.translate(mazePlayer.x*24+4,42+mazePlayer.y*24-1);ctx.scale(.42,.42);andrea(0,0,false);ctx.restore();
 }
-bindMove("left","left");
-bindMove("right","right");
-document.getElementById("jump").addEventListener("pointerdown",e=>{
- e.preventDefault();doJump();
-});
-
+function moveMaze(dx,dy){
+  if(mode!=="maze")return;
+  const nx=mazePlayer.x+dx,ny=mazePlayer.y+dy;
+  if(ny<0||ny>=15||nx<0||nx>=15||maze[ny][nx]==="#")return;
+  mazePlayer={x:nx,y:ny};
+  const ti=tokens.findIndex((t,i)=>!collectedTokens.has(i)&&t[0]===nx&&t[1]===ny);
+  if(ti>=0){pendingToken=ti;openQuestion(questionIndex);return}
+  drawMaze();
+}
+function openQuestion(i){
+  cancelAnimationFrame(raf);mode="question";questionIndex=i;answered=false;
+  $("quiz").style.display="block";$("game").style.display="none";
+  askQuestion();
+}
+function askQuestion(){
+  const q=questions[questionIndex];$("questionCount").textContent="RICORDO "+(questionIndex+1)+" / 7";
+  $("question").textContent=q.q;$("feedback").textContent="";const holder=$("answers");holder.innerHTML="";
+  q.a.forEach((answer,i)=>{
+    const b=document.createElement("button");b.textContent=String.fromCharCode(65+i)+". "+answer;
+    b.addEventListener("click",()=>{
+      if(q.correct.includes(i)){
+        collectedTokens.add(pendingToken);pendingToken=-1;tokenIndex++;questionIndex++;$("score").textContent="RICORDI "+tokenIndex+" / 7";
+        $("quiz").style.display="none";$("game").style.display="block";mode="maze";
+        $("dialog").textContent="Risposta giusta! Un ricordo ritrovato. ❤️";
+        if(tokenIndex>=7){cancelAnimationFrame(raf);setTimeout(()=>{$("game").style.display="none";$("transition").style.display="block"},500)}
+        else{drawMaze();loop()}
+      }else{$("feedback").textContent="Ops! Non è questa. Riprova! ❤️"}
+    });holder.appendChild(b);
+  });
+}
+function keyMaze(dx,dy){moveMaze(dx,dy)}
+const platforms=[
+ {x:0,y:420,w:260},{x:320,y:420,w:220},{x:600,y:420,w:240},{x:900,y:420,w:220},{x:1180,y:420,w:260},{x:1510,y:420,w:290},
+ {x:190,y:350,w:85},{x:470,y:340,w:90},{x:760,y:350,w:90},{x:1060,y:330,w:95},{x:1370,y:350,w:100}
+];
+const spikes=[{x:365,y:400,w:48},{x:955,y:400,w:48},{x:1460,y:400,w:42}];
+function startRescue(){
+  mode="platform";showOnly("game");$("gameOverlay").style.display="none";
+  $("levelName").textContent="LEVEL 3 — SAVE GIULIA";
+  $("score").textContent="CHECKPOINT 1";
+  $("dialog").textContent="Giulia è dall'altra parte del castello. Raggiungila!";
+  $("instructions").textContent="◀ ▶ per muoverti · SALTA o ↑ per saltare. Evita spuntoni e creature.";
+  setControls("platform");player={x:60,y:350,vy:0,onGround:false};platformWorld=0;checkpoint=60;
+  rescueEnemies=[{x:520,dir:1},{x:820,dir:-1},{x:1260,dir:1}];
+  keys.left=keys.right=keys.up=keys.down=false;loop();
+}
+function respawn(){
+  player.x=checkpoint;player.y=350;player.vy=0;player.onGround=false;
+  $("dialog").textContent="Attento! Torni all'ultimo checkpoint. Riprova! ❤️";
+}
+function updatePlatform(){
+  if(keys.left)player.x-=3.1;if(keys.right)player.x+=3.1;player.x=Math.max(0,Math.min(1750,player.x));
+  player.vy+=.48;let oldY=player.y;player.y+=player.vy;player.onGround=false;
+  platforms.forEach(p=>{
+    if(player.x+30>p.x&&player.x+5<p.x+p.w&&oldY+64<=p.y+5&&player.y+64>=p.y&&player.vy>=0){
+      player.y=p.y-64;player.vy=0;player.onGround=true;
+    }
+  });
+  if(player.y>500){respawn()}
+  rescueEnemies.forEach(e=>{e.x+=e.dir*1.1;if(e.x<480||e.x>1320)e.dir*=-1});
+  const worldX=player.x;
+  for(const s of spikes){if(worldX+30>s.x&&worldX+5<s.x+s.w&&player.y+64>s.y)respawn()}
+  for(const e of rescueEnemies){if(Math.abs((worldX+18)-e.x)<24&&player.y+58>360)respawn()}
+  if(player.x>880&&checkpoint<900){checkpoint=920;$("score").textContent="CHECKPOINT 2";$("dialog").textContent="Checkpoint raggiunto! Non mollare, Giulia ti aspetta."}
+  if(player.x>=1680){cancelAnimationFrame(raf);showDialogue()}
+  platformWorld=Math.max(0,Math.min(1390,player.x-100));
+}
+function drawPlatform(){
+  starfield();
+  // castello sullo sfondo
+  rect(1470,180,210,240,"#28152b");rect(1490,130,45,290,"#3b1b38");rect(1600,115,55,305,"#3b1b38");
+  rect(1500,165,25,30,"#ff3155");rect(1615,150,25,30,"#ff3155");
+  // prigioniera nella torre, visibile solo vicino alla fine
+  rect(1710,290,38,95,"#4a1b37");rect(1718,300,22,25,"#f5d2bd");rect(1715,295,28,12,"#321522");rect(1713,326,32,28,"#17121b");
+  ctx.save();ctx.translate(-platformWorld,0);
+  platforms.forEach(p=>{rect(p.x,p.y,p.w,60,"#351629");rect(p.x,p.y,p.w,4,"#a91637");for(let x=p.x;x<p.x+p.w;x+=28)rect(x,p.y+22,14,3,"#53213a")});
+  spikes.forEach(s=>{for(let x=s.x;x<s.x+s.w;x+=12){ctx.fillStyle="#d7c5d4";ctx.beginPath();ctx.moveTo(x,s.y+20);ctx.lineTo(x+6,s.y);ctx.lineTo(x+12,s.y+20);ctx.fill()}});
+  rescueEnemies.forEach(e=>{rect(e.x-12,365,25,28,"#171018");rect(e.x-8,371,5,5,"#ff3155");rect(e.x+3,371,5,5,"#ff3155");rect(e.x-5,384,12,4,"#a91637")});
+  andrea(player.x,player.y,true);
+  ctx.restore();
+  // freccia verso Giulia
+  ctx.fillStyle="#ffb6c6";ctx.font="12px monospace";ctx.fillText("GIULIA →",295,70);
+}
+function showDialogue(){
+  mode="dialogue";showOnly("dialogue");$("dialogueReply").textContent="";$("openLetter").style.display="none";
+}
+function loop(){
+  cancelAnimationFrame(raf);
+  function tick(){
+    if(mode==="rain"){updateRain();if(mode==="rain")drawRain()}
+    else if(mode==="maze"){
+      if(frame%9===0){
+        if(keys.left)moveMaze(-1,0);
+        else if(keys.right)moveMaze(1,0);
+        else if(keys.up)moveMaze(0,-1);
+        else if(keys.down)moveMaze(0,1);
+      }
+      if(mode==="maze")drawMaze();
+    }
+    else if(mode==="platform"){updatePlatform();drawPlatform()}
+    frame++;
+    if(["rain","maze","platform"].includes(mode))raf=requestAnimationFrame(tick);
+  }
+  raf=requestAnimationFrame(tick);
+}
+function bindHold(id,key){
+  const el=$(id);
+  const on=e=>{e.preventDefault();keys[key]=true};
+  const off=e=>{e.preventDefault();keys[key]=false};
+  el.addEventListener("pointerdown",on);
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,off));
+}
+bindHold("left","left");bindHold("right","right");
+bindHold("up","up");bindHold("down","down");
+$("jump").addEventListener("pointerdown",e=>{e.preventDefault();if(mode==="platform"&&player.onGround){player.vy=-10.5;player.onGround=false}});
 document.addEventListener("keydown",e=>{
- if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
- if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
- if(e.key==="ArrowUp"||e.key===" ")doJump();
+  if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key))e.preventDefault();
+  if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")keys.left=true;
+  if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")keys.right=true;
+  if(e.key==="ArrowUp"||e.key.toLowerCase()==="w"){
+    if(mode==="maze")keyMaze(0,-1);else if(mode==="platform"&&player.onGround){player.vy=-10.5;player.onGround=false}
+  }
+  if(e.key==="ArrowDown"||e.key.toLowerCase()==="s"){if(mode==="maze")keyMaze(0,1)}
+  if(mode==="maze"&&e.key==="ArrowLeft")keyMaze(-1,0);
+  if(mode==="maze"&&e.key==="ArrowRight")keyMaze(1,0);
+  if((e.key===" "||e.key==="ArrowUp")&&mode==="rain"){}
 });
 document.addEventListener("keyup",e=>{
- if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
- if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+  if(e.key==="ArrowLeft"||e.key.toLowerCase()==="a")keys.left=false;
+  if(e.key==="ArrowRight"||e.key.toLowerCase()==="d")keys.right=false;
+  if(e.key==="ArrowUp"||e.key.toLowerCase()==="w")keys.up=false;
+  if(e.key==="ArrowDown"||e.key.toLowerCase()==="s")keys.down=false;
 });
-
-const questions=[
- {q:"Qual è il nostro posto preferito per stare insieme?",a:["A casa, abbracciati","Sulla Luna","In ufficio"],c:0},
- {q:"Qual è la cosa più bella di questa avventura?",a:["I cuori","Avere Giulia al mio fianco","Vincere sempre"],c:1},
- {q:"Chi è il mio Player 2 preferito?",a:["Un NPC","Un gatto","Andrea"],c:2}
-];
-let qi=0;
-function showQuiz(){
- document.getElementById("game").style.display="none";
- document.getElementById("quiz").style.display="block";
- qi=0;ask();
+let mazeMoveDelay=0;
+const originalMazeLoop=loop;
+function mazeMovementTick(){
+  if(mode!=="maze")return;
+  if(keys.left)moveMaze(-1,0);else if(keys.right)moveMaze(1,0);else if(keys.up)moveMaze(0,-1);else if(keys.down)moveMaze(0,1);
+  setTimeout(mazeMovementTick,145);
 }
-function ask(){
- const q=questions[qi];
- document.getElementById("question").textContent=q.q;
- document.getElementById("feedback").textContent="";
- const a=document.getElementById("answers");a.innerHTML="";
- q.a.forEach((v,i)=>{
-  const b=document.createElement("button");
-  b.textContent=v;
-  b.onclick=()=>{
-   if(i===q.c){
-    qi++;
-    if(qi===questions.length){
-     document.getElementById("quiz").style.display="none";
-     document.getElementById("ending").style.display="block";
-    }else{
-     document.getElementById("feedback").textContent="Risposta corretta! ❤️";
-     setTimeout(ask,700);
-    }
-   }else{
-    document.getElementById("feedback").textContent="Ops! Riprova, amore. ❤️";
-   }
-  };
-  a.appendChild(b);
- });
+$("startButton").addEventListener("click",startGame);
+$("beginRescue").addEventListener("click",startRescue);
+$("overlayButton").addEventListener("click",()=>{$("gameOverlay").style.display="none";startGame()});
+$("dialogueAnswers").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
+  $("dialogueReply").textContent="Andrea: «"+b.dataset.line+"»";
+  $("openLetter").style.display="inline-block";
+  $("dialogueAnswers").style.display="none";
+}));
+$("openLetter").addEventListener("click",()=>{showOnly("letter");$("letterText").style.display="none";$("revealLetter").style.display="inline-block";$("letterContinue").style.display="none"});
+$("revealLetter").addEventListener("click",()=>{
+  $("letterText").style.display="block";$("revealLetter").style.display="none";$("letterContinue").style.display="inline-block";
+});
+$("letterContinue").addEventListener("click",()=>showOnly("ending"));
+$("yes").addEventListener("click",()=>{
+  showOnly("victory");drawVictory();$("answer").textContent="LO SAPEVO! TI AMO! ❤️";
+});
+function drawVictory(){
+  const c=$("finalScreen"),g=c.getContext("2d");g.fillStyle="#100b18";g.fillRect(0,0,360,260);
+  for(let i=0;i<38;i++){g.fillStyle=i%3===0?"#ffb6c6":"#8c6684";g.fillRect((i*73)%360,(i*41)%250,3,3)}
+  g.fillStyle="#e9b9c9";g.fillRect(270,35,35,35);g.fillStyle="#100b18";g.fillRect(283,27,35,35);
+  // personaggi insieme
+  const old=ctx; // character functions draw on main canvas; draw simple pixel silhouettes here
+  g.fillStyle="#c9b69b";g.fillRect(132,118,30,28);g.fillStyle="#4c3021";g.fillRect(137,92,22,13);g.fillStyle="#f1c6a9";g.fillRect(138,105,20,20);g.fillStyle="#34445c";g.fillRect(137,146,11,30);g.fillRect(151,146,11,30);
+  g.fillStyle="#17121b";g.fillRect(185,118,30,28);g.fillStyle="#321522";g.fillRect(188,92,26,25);g.fillStyle="#f5d2bd";g.fillRect(192,104,19,20);g.fillStyle="#3d1727";g.fillRect(186,111,8,42);g.fillRect(210,111,8,42);g.fillStyle="#111016";g.fillRect(188,146,12,30);g.fillRect(204,146,12,30);
+  g.fillStyle="#ff3155";g.font="24px monospace";g.fillText("♥",164,92);g.fillText("♥",224,74);g.fillText("♥",112,78);
+  g.fillStyle="#ffb6c6";g.font="12px monospace";g.fillText("ANDREA + GIULIA",112,220);
 }
-function yes(){
- document.getElementById("answer").textContent="LO SAPEVO! TI AMO! ❤️";
- document.getElementById("no").style.display="none";
+$("no").addEventListener("pointerenter",evadeNo);
+$("no").addEventListener("pointerdown",evadeNo);
+$("no").addEventListener("click",evadeNo);
+function evadeNo(){
+  const b=$("no"),box=$("ending").getBoundingClientRect();
+  const maxX=Math.max(0,box.width-b.offsetWidth-24),maxY=105;
+  b.style.position="absolute";
+  b.style.left=(12+Math.random()*maxX)+"px";
+  b.style.top=(72+Math.random()*maxY)+"px";
 }
-const no=document.getElementById("no");
-function runAway(){
- no.style.position="relative";
- no.style.left=(Math.random()*180-90)+"px";
- no.style.top=(Math.random()*80-40)+"px";
-}
-no.addEventListener("pointerenter",runAway);
-no.addEventListener("click",runAway);
 </script>
 </body>
 </html>
